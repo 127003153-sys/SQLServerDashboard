@@ -1,36 +1,7 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import axios from "axios";
-
-import {
-    Alert,
-    Box,
-    Button,
-    Card,
-    Chip,
-    CircularProgress,
-    Divider,
-    InputAdornment,
-    LinearProgress,
-    Stack,
-    Tab,
-    Tabs,
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableRow,
-    TextField,
-    Typography,
-} from "@mui/material";
-
-import SearchIcon from "@mui/icons-material/Search";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import StorageIcon from "@mui/icons-material/Storage";
-import DnsRoundedIcon from "@mui/icons-material/DnsRounded";
-import StorageRoundedIcon from "@mui/icons-material/StorageRounded";
-import DataUsageRoundedIcon from "@mui/icons-material/DataUsageRounded";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 
 const API_BASE_URL = (
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
@@ -60,134 +31,71 @@ interface ServerSummary {
 
 function formatStorage(mb: number): string {
     if (!Number.isFinite(mb)) return "—";
-
-    if (mb >= 1024 * 1024) {
-        return `${(mb / (1024 * 1024)).toFixed(1)} TB`;
-    }
-
-    if (mb >= 1024) {
-        return `${(mb / 1024).toFixed(1)} GB`;
-    }
-
+    if (mb >= 1024 * 1024) return `${(mb / (1024 * 1024)).toFixed(1)} TB`;
+    if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
     return `${mb.toFixed(0)} MB`;
 }
 
 function getNumbers(drive: Drive) {
     const total = Math.max(0, Number(drive.TotalSpace) || 0);
-    const free = Math.min(
-        total,
-        Math.max(0, Number(drive.FreeSpace) || 0)
-    );
+    const free = Math.min(total, Math.max(0, Number(drive.FreeSpace) || 0));
     const used = total - free;
     const freePct = total > 0 ? (free / total) * 100 : 0;
     const usedPct = total > 0 ? (used / total) * 100 : 0;
-
     return { total, free, used, freePct, usedPct };
 }
 
 function getHealthColor(freePct: number) {
     if (freePct < 10) {
-        return {
-            bar: "#a83232",
-            bg: "#f2dada",
-            text: "#8b2525",
-            label: "CRITICAL",
-        };
+        return { bar: "#a83232", bg: "#f2dada", text: "#8b2525", label: "CRITICAL" };
     }
-
     if (freePct < 20) {
-        return {
-            bar: "#b78319",
-            bg: "#f5e9c9",
-            text: "#89620d",
-            label: "WARNING",
-        };
+        return { bar: "#b78319", bg: "#f5e9c9", text: "#89620d", label: "WARNING" };
     }
-
-    return {
-        bar: "#397747",
-        bg: "#dcebdd",
-        text: "#32663d",
-        label: "HEALTHY",
-    };
+    return { bar: "#397747", bg: "#dcebdd", text: "#32663d", label: "HEALTHY" };
 }
 
 function getHealth(freePct: number) {
-    if (freePct < 10) {
-        return {
-            label: "Critical",
-            color: "error" as const,
-            bar: "#bd3030",
-        };
-    }
-
-    if (freePct < 20) {
-        return {
-            label: "Warning",
-            color: "warning" as const,
-            bar: "#bd8618",
-        };
-    }
-
-    return {
-        label: "Healthy",
-        color: "success" as const,
-        bar: "#39804a",
-    };
+    if (freePct < 10) return { label: "Critical", className: "bg-red-100 text-red-700" };
+    if (freePct < 20) return { label: "Warning", className: "bg-amber-100 text-amber-800" };
+    return { label: "Healthy", className: "bg-green-100 text-green-800" };
 }
 
 function getApiErrorMessage(error: unknown): string {
     if (axios.isAxiosError(error)) {
-        if (error.code === "ECONNABORTED") {
-            return "The request timed out. Please try again.";
-        }
-
+        if (error.code === "ECONNABORTED") return "The request timed out. Please try again.";
         if (error.response) {
             const detail = error.response.data?.detail;
-
-            return typeof detail === "string"
-                ? detail
-                : `API Error: ${error.response.status}`;
+            return typeof detail === "string" ? detail : `API Error: ${error.response.status}`;
         }
-
-        if (error.request) {
-            return "Cannot connect to the backend. Check whether FastAPI is running.";
-        }
+        if (error.request) return "Cannot connect to the backend. Check whether FastAPI is running.";
     }
-
-    return error instanceof Error
-        ? error.message
-        : "An unexpected error occurred.";
+    return error instanceof Error ? error.message : "An unexpected error occurred.";
 }
 
-const panelSx = {
-    p: 2,
-    border: "1px solid #dce1e7",
-    borderRadius: 1,
-    boxShadow: "none",
-    bgcolor: "#fff",
-};
+function Icon({ name, className = "" }: { name: "search" | "refresh" | "storage" | "server" | "data" | "warning"; className?: string }) {
+    const common = "fill-none stroke-current stroke-[1.8]";
+    const paths: Record<string, ReactNode> = {
+        search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+        refresh: <><path d="M20 7v5h-5" /><path d="M4.9 9a7.5 7.5 0 0 1 12.4-2L20 12M4 17v-5h5" /><path d="M19.1 15a7.5 7.5 0 0 1-12.4 2L4 12" /></>,
+        storage: <><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+        server: <><rect x="3" y="3" width="18" height="8" rx="1.5" /><rect x="3" y="13" width="18" height="8" rx="1.5" /><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6" /></>,
+        data: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-5 3 2 5-7" /></>,
+        warning: <><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4m0 4h.01" /></>,
+    };
+    return <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+}
 
-const panelHeaderStyle = {
-    background: "#dce5ee",
-    borderBottom: "1px solid #aebbc9",
-    px: 2,
-    py: 1.2,
-};
+function ProgressBar({ value, color, track = "#e5e9ed", height = 6 }: { value: number; color: string; track?: string; height?: number }) {
+    return (
+        <div className="w-full overflow-hidden rounded-[1px]" style={{ height, minHeight: height, maxHeight: height, backgroundColor: track }}>
+            <div className="h-full rounded-[1px] transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }} />
+        </div>
+    );
+}
 
-/* -------------------------------------------------------
-   ORIGINAL STORAGE EXPLORER
-   Kept in this same file and displayed inside its tab.
-------------------------------------------------------- */
-
-interface StorageExplorerProps {
-    servers: GroupedServer[];
-    searchTerm: string;
-    setSearchTerm: (value: string) => void;
-    loading: boolean;
-    error: string | null;
-    onRefresh: () => void;
-    totalServers: number;
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+    return <section className={`rounded border border-[#dce1e7] bg-white p-4 shadow-none ${className}`}>{children}</section>;
 }
 
 function StorageExplorer({
@@ -198,1253 +106,449 @@ function StorageExplorer({
     error,
     onRefresh,
     totalServers,
-}: StorageExplorerProps) {
+}: {
+    servers: GroupedServer[];
+    searchTerm: string;
+    setSearchTerm: (value: string) => void;
+    loading: boolean;
+    error: string | null;
+    onRefresh: () => void;
+    totalServers: number;
+}) {
     const filteredServers = useMemo(() => {
         const term = searchTerm.toLowerCase().trim();
-
-        // Search only the server name, never the drive letter.
-        return servers.filter((server) =>
-            server.server.toLowerCase().includes(term)
-        );
+        return servers.filter((server) => server.server.toLowerCase().includes(term));
     }, [servers, searchTerm]);
 
-    const allDrives = servers.flatMap((server) => server.drives);
-
-    const summary = {
-        servers: servers.length,
-        drives: allDrives.length,
-        critical: allDrives.filter(
-            (drive) => Number(drive.FreePct) < 10
-        ).length,
-        warning: allDrives.filter(
-            (drive) =>
-                Number(drive.FreePct) >= 10 &&
-                Number(drive.FreePct) < 20
-        ).length,
-    };
-
     return (
-        <Box sx={{ width: "100%", minWidth: 0 }}>
-            {/* SEARCH PANEL */}
-
-            <Card
-                variant="outlined"
-                sx={{
-                    borderRadius: "2px",
-                    border: "1px solid #c5ced8",
-                    mb: 2,
-                    boxShadow: "none",
-                }}
-            >
-                <Box sx={panelHeaderStyle}>
-                    <Typography
-                        sx={{
-                            fontSize: 13,
-                            fontWeight: 700,
-                            color: "#172d46",
-                        }}
-                    >
-                        Server Search
-                    </Typography>
-                </Box>
-
-                <Box sx={{ p: 2 }}>
-                    <TextField
-                        size="small"
-                        placeholder="Search server..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon
-                                            sx={{ color: "#647386", fontSize: 17 }}
-                                        />
-                                    </InputAdornment>
-                                ),
-                            },
-                        }}
-                        sx={{
-                            width: { xs: "100%", sm: 300 },
-                            "& .MuiOutlinedInput-root": {
-                                borderRadius: "2px",
-                                fontSize: 11,
-                                height: 34,
-                            },
-                        }}
-                    />
-
-                    <Typography
-                        sx={{
-                            fontSize: 11,
-                            color: "#647386",
-                            mt: 1,
-                        }}
-                    >
-                        Showing {filteredServers.length} of {totalServers} servers
-                    </Typography>
-                </Box>
-            </Card>
-
-            {/* LOADING STATE */}
+        <div className="w-full min-w-0">
+            <section className="mb-4 overflow-hidden rounded-[2px] border border-[#c5ced8] bg-white shadow-none">
+                <div className="border-b border-[#aebbc9] bg-[#dce5ee] px-4 py-[9.6px]">
+                    <h2 className="text-[13px] font-bold text-[#172d46]">Server Search</h2>
+                </div>
+                <div className="p-4">
+                    <div className="relative w-full sm:w-[300px]">
+                        <Icon name="search" className="absolute left-2.5 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-[#647386]" />
+                        <input
+                            type="text"
+                            placeholder="Search server..."
+                            value={searchTerm}
+                            onChange={(event) => setSearchTerm(event.target.value)}
+                            className="h-[34px] w-full rounded-[2px] border border-gray-300 bg-white pl-8 pr-3 text-[11px] text-gray-800 outline-none focus:border-[#315b86] focus:ring-1 focus:ring-[#315b86]"
+                        />
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#647386]">Showing {filteredServers.length} of {totalServers} servers</p>
+                </div>
+            </section>
 
             {loading && (
-                <Card
-                    variant="outlined"
-                    sx={{ p: 3, borderRadius: "2px" }}
-                >
-                    <Typography sx={{ fontSize: 13, mb: 1 }}>
-                        Loading storage information...
-                    </Typography>
-                    <LinearProgress />
-                </Card>
+                <div className="rounded-[2px] border border-gray-200 bg-white p-6">
+                    <p className="mb-2 text-[13px]">Loading storage information...</p>
+                    <div className="h-1 w-full overflow-hidden rounded bg-gray-200"><div className="h-full w-1/2 animate-pulse bg-[#315b86]" /></div>
+                </div>
             )}
-
-            {/* ERROR STATE */}
 
             {!loading && error && (
-                <Alert
-                    severity="error"
-                    sx={{
-                        borderRadius: "2px",
-                        mb: 2,
-                    }}
-                    action={
-                        <Button
-                            color="inherit"
-                            size="small"
-                            onClick={onRefresh}
-                        >
-                            Retry
-                        </Button>
-                    }
-                >
-                    {error}
-                </Alert>
+                <div className="mb-4 flex items-center justify-between gap-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                    <span>{error}</span>
+                    <button onClick={onRefresh} className="rounded px-3 py-1 text-xs font-semibold hover:bg-red-100">Retry</button>
+                </div>
             )}
-
-            {/* EMPTY STATE */}
 
             {!loading && !error && filteredServers.length === 0 && (
-                <Card
-                    variant="outlined"
-                    sx={{
-                        borderRadius: "2px",
-                        border: "1px solid #c5ced8",
-                        textAlign: "center",
-                        py: 5,
-                    }}
-                >
-                    <StorageIcon
-                        sx={{
-                            fontSize: 42,
-                            color: "#8295a9",
-                            mb: 1,
-                        }}
-                    />
-
-                    <Typography
-                        sx={{
-                            fontWeight: 700,
-                            color: "#172d46",
-                        }}
-                    >
-                        {servers.length === 0
-                            ? "No storage records available"
-                            : "No matching servers found"}
-                    </Typography>
-
-                    <Typography
-                        sx={{
-                            fontSize: 12,
-                            color: "#647386",
-                            mt: 0.5,
-                        }}
-                    >
-                        {servers.length === 0
-                            ? "The API returned no drive information."
-                            : "Try searching with a different server name."}
-                    </Typography>
-                </Card>
+                <div className="rounded-[2px] border border-[#c5ced8] bg-white px-4 py-12 text-center">
+                    <Icon name="storage" className="mx-auto mb-2 h-[42px] w-[42px] text-[#8295a9]" />
+                    <p className="font-bold text-[#172d46]">{servers.length === 0 ? "No storage records available" : "No matching servers found"}</p>
+                    <p className="mt-0.5 text-xs text-[#647386]">{servers.length === 0 ? "The API returned no drive information." : "Try searching with a different server name."}</p>
+                </div>
             )}
-
-            {/* ORIGINAL SERVER CARDS */}
 
             {!loading && !error && filteredServers.length > 0 && (
-                <Box
-                    sx={{
-                        display: "grid",
-                        gridTemplateColumns: {
-                            xs: "1fr",
-                            md: "repeat(2, minmax(0, 1fr))",
-                            xl: "repeat(3, minmax(0, 1fr))",
-                        },
-                        gap: 2,
-                        alignItems: "start",
-                    }}
-                >
+                <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {filteredServers.map((server) => {
-                        const totalCapacity = server.drives.reduce(
-                            (sum, drive) =>
-                                sum + Number(drive.TotalSpace || 0),
-                            0
-                        );
-
-                        const criticalCount = server.drives.filter(
-                            (drive) => Number(drive.FreePct) < 10
-                        ).length;
-
+                        const totalCapacity = server.drives.reduce((sum, drive) => sum + Number(drive.TotalSpace || 0), 0);
+                        const criticalCount = server.drives.filter((drive) => Number(drive.FreePct) < 10).length;
                         return (
-                            <Card
-                                key={server.server}
-                                variant="outlined"
-                                sx={{
-                                    borderRadius: "2px",
-                                    border: "1px solid #b8c5d2",
-                                    backgroundColor: "#ffffff",
-                                    boxShadow: "none",
-                                    overflow: "hidden",
-                                    alignSelf: "start",
-                                }}
-                            >
-                                {/* SERVER HEADER */}
-
-                                <Box
-                                    sx={{
-                                        ...panelHeaderStyle,
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                        gap: 1,
-                                        py: 0.7,
-                                        px: 1.2,
-                                    }}
-                                >
-                                    <Box sx={{ minWidth: 0 }}>
-                                        <Typography
-                                            sx={{
-                                                fontSize: 13,
-                                                fontWeight: 700,
-                                                color: "#172d46",
-                                                overflowWrap: "anywhere",
-                                            }}
-                                        >
-                                            {server.server}
-                                        </Typography>
-
-                                        <Typography
-                                            sx={{
-                                                fontSize: 10,
-                                                color: "#647386",
-                                                mt: 0.3,
-                                            }}
-                                        >
-                                            {server.drives.length} Drives |{" "}
-                                            {formatStorage(totalCapacity)} Total
-                                        </Typography>
-                                    </Box>
-
-                                    {criticalCount > 0 ? (
-                                        <Chip
-                                            label={`${criticalCount} Critical`}
-                                            size="small"
-                                            sx={{
-                                                height: 22,
-                                                borderRadius: "2px",
-                                                fontSize: 10,
-                                                fontWeight: 700,
-                                                color: "#8b2525",
-                                                backgroundColor: "#f2dada",
-                                                border: "1px solid #e4baba",
-                                            }}
-                                        />
-                                    ) : (
-                                        <Chip
-                                            label="Operational"
-                                            size="small"
-                                            sx={{
-                                                height: 22,
-                                                borderRadius: "2px",
-                                                fontSize: 10,
-                                                fontWeight: 700,
-                                                color: "#32663d",
-                                                backgroundColor: "#dcebdd",
-                                                border: "1px solid #b9d4bf",
-                                            }}
-                                        />
-                                    )}
-                                </Box>
-
-                                {/* DRIVE INFORMATION */}
-
-                                <Box sx={{ p: 2 }}>
+                            <article key={server.server} className="h-full overflow-hidden rounded-[2px] border border-[#b8c5d2] bg-white shadow-none">
+                                <div className="flex items-center justify-between gap-2 border-b border-[#aebbc9] bg-[#dce5ee] px-[9.6px] py-[5.6px]">
+                                    <div className="min-w-0">
+                                        <h3 className="break-words text-[13px] font-bold text-[#172d46]">{server.server}</h3>
+                                        <p className="mt-[3px] text-[10px] text-[#647386]">{server.drives.length} Drives | {formatStorage(totalCapacity)} Total</p>
+                                    </div>
+                                    <span className={`shrink-0 rounded-[2px] border px-2 py-[3px] text-[10px] font-bold ${criticalCount > 0 ? "border-[#e4baba] bg-[#f2dada] text-[#8b2525]" : "border-[#b9d4bf] bg-[#dcebdd] text-[#32663d]"}`}>
+                                        {criticalCount > 0 ? `${criticalCount} Critical` : "Operational"}
+                                    </span>
+                                </div>
+                                <div className="p-4">
                                     {server.drives.map((drive, index) => {
-                                        const freePct = Math.min(
-                                            100,
-                                            Math.max(0, Number(drive.FreePct) || 0)
-                                        );
-
+                                        const freePct = Math.min(100, Math.max(0, Number(drive.FreePct) || 0));
                                         const usedPct = 100 - freePct;
                                         const colors = getHealthColor(freePct);
-
                                         return (
-                                            <Box
-                                                key={`${server.server}-${drive.Drive_Letter}`}
-                                                sx={{
-                                                    mb:
-                                                        index === server.drives.length - 1
-                                                            ? 0
-                                                            : 2,
-                                                }}
-                                            >
-                                                <Box
-                                                    sx={{
-                                                        display: "flex",
-                                                        justifyContent: "space-between",
-                                                        alignItems: "center",
-                                                        mb: 0.7,
-                                                        gap: 1,
-                                                    }}
-                                                >
-                                                    <Typography
-                                                        sx={{
-                                                            fontSize: 12,
-                                                            fontWeight: 700,
-                                                            color: "#263445",
-                                                        }}
-                                                    >
-                                                        {drive.Drive_Letter.toUpperCase()}
-                                                    </Typography>
-
-                                                    <Chip
-                                                        label={`${freePct.toFixed(0)}% Free`}
-                                                        size="small"
-                                                        sx={{
-                                                            height: 20,
-                                                            borderRadius: "2px",
-                                                            fontSize: 10,
-                                                            fontWeight: 700,
-                                                            color: colors.text,
-                                                            backgroundColor: colors.bg,
-                                                        }}
-                                                    />
-                                                </Box>
-
-                                                <LinearProgress
-                                                    variant="determinate"
-                                                    value={usedPct}
-                                                    sx={{
-                                                        height: 6,
-                                                        minHeight: 6,
-                                                        maxHeight: 6,
-                                                        borderRadius: "1px",
-                                                        backgroundColor: "#e5e9ed",
-                                                        "& .MuiLinearProgress-bar": {
-                                                            backgroundColor: colors.bar,
-                                                            borderRadius: "1px",
-                                                        },
-                                                    }}
-                                                />
-
-                                                <Box
-                                                    sx={{
-                                                        display: "flex",
-                                                        justifyContent: "space-between",
-                                                        mt: 0.6,
-                                                        gap: 1,
-                                                    }}
-                                                >
-                                                    <Typography
-                                                        sx={{
-                                                            fontSize: 10,
-                                                            color: "#647386",
-                                                        }}
-                                                    >
-                                                        {formatStorage(
-                                                            Number(drive.FreeSpace) || 0
-                                                        )}{" "}
-                                                        Free
-                                                    </Typography>
-
-                                                    <Typography
-                                                        sx={{
-                                                            fontSize: 10,
-                                                            color: "#647386",
-                                                        }}
-                                                    >
-                                                        {formatStorage(
-                                                            Number(drive.TotalSpace) || 0
-                                                        )}{" "}
-                                                        Total
-                                                    </Typography>
-                                                </Box>
-
-                                                <Typography
-                                                    sx={{
-                                                        fontSize: 9,
-                                                        fontWeight: 700,
-                                                        color: colors.text,
-                                                        mt: 0.3,
-                                                    }}
-                                                >
-                                                    {colors.label}
-                                                </Typography>
-
-                                                {index !== server.drives.length - 1 && (
-                                                    <Divider
-                                                        sx={{
-                                                            mt: 1.5,
-                                                            borderColor: "#e0e5eb",
-                                                        }}
-                                                    />
-                                                )}
-                                            </Box>
+                                            <div key={`${server.server}-${drive.Drive_Letter}`} className={index === server.drives.length - 1 ? "" : "mb-4"}>
+                                                <div className="mb-[7px] flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-bold text-[#263445]">{drive.Drive_Letter.toUpperCase()}</span>
+                                                    <span className="rounded-[2px] px-2 py-[3px] text-[10px] font-bold" style={{ color: colors.text, backgroundColor: colors.bg }}>{freePct.toFixed(0)}% Free</span>
+                                                </div>
+                                                <ProgressBar value={usedPct} color={colors.bar} />
+                                                <div className="mt-[5px] flex justify-between gap-1 text-[10px] text-[#647386]">
+                                                    <span>{formatStorage(Number(drive.FreeSpace) || 0)} Free</span>
+                                                    <span>{formatStorage(Number(drive.TotalSpace) || 0)} Total</span>
+                                                </div>
+                                                <p className="mt-[3px] text-[9px] font-bold" style={{ color: colors.text }}>{colors.label}</p>
+                                                {index !== server.drives.length - 1 && <div className="mt-3 border-t border-[#e0e5eb]" />}
+                                            </div>
                                         );
                                     })}
-                                </Box>
-                            </Card>
+                                </div>
+                            </article>
                         );
                     })}
-                </Box>
+                </div>
             )}
-        </Box>
+        </div>
     );
 }
-
-/* -------------------------------------------------------
-   MAIN STORAGE PAGE
-------------------------------------------------------- */
 
 export default function StoragePage() {
     const [drives, setDrives] = useState<Drive[]>([]);
     const [activeTab, setActiveTab] = useState(0);
     const [searchTerm, setSearchTerm] = useState("");
-
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Fetch data once and share it between both tabs.
     const loadDrives = useCallback(async (isRefresh = false) => {
         console.log("Storage refresh triggered");
-
         const startTime = Date.now();
-
         setLoading(true);
-
-        if (isRefresh) {
-            setRefreshing(true);
-        }
-
+        if (isRefresh) setRefreshing(true);
         setError(null);
-
         try {
-            const response = await axios.get<Drive[]>(
-                `${API_BASE_URL}/drivespace/all`,
-                {
-                    timeout: 15000,
-                    params: {
-                        _refresh: Date.now(),
-                    },
-                    headers: {
-                        "Cache-Control": "no-cache",
-                        Pragma: "no-cache",
-                    },
-                }
-            );
-
+            const response = await axios.get<Drive[]>(`${API_BASE_URL}/drivespace/all`, {
+                timeout: 15000,
+                params: { _refresh: Date.now() },
+                headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+            });
             console.log("Storage API response:", response.data);
-
-            if (!Array.isArray(response.data)) {
-                throw new Error("The API did not return a valid drive list.");
-            }
-
+            if (!Array.isArray(response.data)) throw new Error("The API did not return a valid drive list.");
             setDrives(response.data);
-
         } catch (err) {
             console.error("Storage refresh failed:", err);
             setError(getApiErrorMessage(err));
-
         } finally {
-            // Keep the refresh indicator visible for at least 600 ms.
             if (isRefresh) {
                 const elapsed = Date.now() - startTime;
                 const remaining = Math.max(0, 600 - elapsed);
-
-                if (remaining > 0) {
-                    await new Promise(resolve => setTimeout(resolve, remaining));
-                }
+                if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
             }
-
             setLoading(false);
             setRefreshing(false);
         }
     }, []);
 
-    useEffect(() => {
-        void loadDrives();
-    }, [loadDrives]);
+    useEffect(() => { void loadDrives(); }, [loadDrives]);
 
-    // Group drives for the original Explorer cards.
     const groupedServers = useMemo<GroupedServer[]>(() => {
-        const grouped = drives.reduce<Record<string, Drive[]>>(
-            (acc, drive) => {
-                (acc[drive.Server] ??= []).push(drive);
-                return acc;
-            },
-            {}
-        );
+        const grouped = drives.reduce<Record<string, Drive[]>>((acc, drive) => {
+            (acc[drive.Server] ??= []).push(drive);
+            return acc;
+        }, {});
 
         return Object.entries(grouped)
-            .map(([server, serverDrives]) => ({
+            .map(([server, serverDrives]) => {
+                // Sort drives within each server by severity:
+                // Critical -> Warning -> Healthy.
+                // Within each severity group, show the lowest free-space percentage first.
+                const sortedDrives = [...serverDrives].sort((a, b) => {
+                    const aFreePct = getNumbers(a).freePct;
+                    const bFreePct = getNumbers(b).freePct;
+                    const aSeverity = aFreePct < 10 ? 0 : aFreePct < 20 ? 1 : 2;
+                    const bSeverity = bFreePct < 10 ? 0 : bFreePct < 20 ? 1 : 2;
+
+                    return (
+                        aSeverity - bSeverity ||
+                        aFreePct - bFreePct ||
+                        a.Drive_Letter.localeCompare(b.Drive_Letter)
+                    );
+                });
+
+                const freePercentages = sortedDrives.map(
+                    (drive) => getNumbers(drive).freePct
+                );
+
+                return {
+                    server,
+                    drives: sortedDrives,
+                    criticalCount: freePercentages.filter((freePct) => freePct < 10).length,
+                    warningCount: freePercentages.filter(
+                        (freePct) => freePct >= 10 && freePct < 20
+                    ).length,
+                    worstFreePct: Math.min(...freePercentages),
+                };
+            })
+            // Prioritize servers with the greatest storage risk.
+            .sort((a, b) =>
+                b.criticalCount - a.criticalCount ||
+                b.warningCount - a.warningCount ||
+                a.worstFreePct - b.worstFreePct ||
+                a.server.localeCompare(b.server)
+            )
+            .map(({ server, drives: serverDrives }) => ({
                 server,
-                drives: [...serverDrives].sort((a, b) =>
-                    a.Drive_Letter.localeCompare(b.Drive_Letter)
-                ),
-            }))
-            .sort((a, b) => a.server.localeCompare(b.server));
+                drives: serverDrives,
+            }));
     }, [drives]);
 
-    // Dashboard metrics.
-    const metrics = useMemo(() => {
-        const totals = drives.reduce(
-            (acc, drive) => {
-                const values = getNumbers(drive);
-
-                acc.total += values.total;
-                acc.used += values.used;
-                acc.free += values.free;
-
-                return acc;
-            },
-            { total: 0, used: 0, free: 0 }
-        );
-
-        const critical = drives.filter(
-            (drive) => getNumbers(drive).freePct < 10
-        );
-
+        const metrics = useMemo(() => {
+        const totals = drives.reduce((acc, drive) => {
+            const values = getNumbers(drive);
+            acc.total += values.total;
+            acc.used += values.used;
+            acc.free += values.free;
+            return acc;
+        }, { total: 0, used: 0, free: 0 });
+        const critical = drives.filter((drive) => getNumbers(drive).freePct < 10);
         const warning = drives.filter((drive) => {
             const freePct = getNumbers(drive).freePct;
             return freePct >= 10 && freePct < 20;
         });
-
-        const healthy = drives.filter(
-            (drive) => getNumbers(drive).freePct >= 20
-        );
-
+        const healthy = drives.filter((drive) => getNumbers(drive).freePct >= 20);
         return {
             ...totals,
             serverCount: new Set(drives.map((drive) => drive.Server)).size,
             driveCount: drives.length,
-            usedPct:
-                totals.total > 0
-                    ? (totals.used / totals.total) * 100
-                    : 0,
+            usedPct: totals.total > 0 ? (totals.used / totals.total) * 100 : 0,
             critical,
             warning,
             healthy,
         };
     }, [drives]);
 
-    // Server-wise capacity.
-    const serverSummaries = useMemo<ServerSummary[]>(() => {
-        return groupedServers
-            .map(({ server, drives: serverDrives }) => {
-                const totals = serverDrives.reduce(
-                    (acc, drive) => {
-                        const values = getNumbers(drive);
+    const serverSummaries = useMemo<ServerSummary[]>(() => groupedServers
+        .map(({ server, drives: serverDrives }) => {
+            const totals = serverDrives.reduce((acc, drive) => {
+                const values = getNumbers(drive);
+                acc.total += values.total;
+                acc.used += values.used;
+                acc.free += values.free;
+                return acc;
+            }, { total: 0, used: 0, free: 0 });
+            return {
+                server,
+                drives: serverDrives.length,
+                ...totals,
+                usedPct: totals.total > 0 ? (totals.used / totals.total) * 100 : 0,
+            };
+        })
+        .sort((a, b) => b.total - a.total), [groupedServers]);
 
-                        acc.total += values.total;
-                        acc.used += values.used;
-                        acc.free += values.free;
-
-                        return acc;
-                    },
-                    { total: 0, used: 0, free: 0 }
-                );
-
-                return {
-                    server,
-                    drives: serverDrives.length,
-                    ...totals,
-                    usedPct:
-                        totals.total > 0
-                            ? (totals.used / totals.total) * 100
-                            : 0,
-                };
-            })
-            .sort((a, b) => b.total - a.total);
-    }, [groupedServers]);
-
-    // Drives requiring attention: Critical and Warning only.
-    const attentionDrives = useMemo(
-        () =>
-            drives
-                .filter((drive) => getNumbers(drive).freePct < 20)
-                .sort(
-                    (a, b) =>
-                        getNumbers(a).freePct - getNumbers(b).freePct
-                ),
-        [drives]
-    );
+    const attentionDrives = useMemo(() => drives
+        .filter((drive) => getNumbers(drive).freePct < 20)
+        .sort((a, b) => getNumbers(a).freePct - getNumbers(b).freePct), [drives]);
 
     const criticalCount = metrics.critical.length;
     const warningCount = metrics.warning.length;
 
     const kpis = [
-        {
-            label: "Total Servers",
-            value: metrics.serverCount.toLocaleString(),
-            description: "Servers reporting drives",
-            icon: <DnsRoundedIcon />,
-        },
-        {
-            label: "Total Drives",
-            value: metrics.driveCount.toLocaleString(),
-            description: "Monitored drives",
-            icon: <StorageRoundedIcon />,
-        },
-        {
-            label: "Total Capacity",
-            value: formatStorage(metrics.total),
-            description: "Combined drive capacity",
-            icon: <DataUsageRoundedIcon />,
-        },
-        {
-            label: "Overall Utilization",
-            value: `${metrics.usedPct.toFixed(1)}%`,
-            description: `${formatStorage(metrics.used)} used`,
-            icon: <DataUsageRoundedIcon />,
-        },
+        { label: "Total Servers", value: metrics.serverCount.toLocaleString(), description: "Servers reporting drives", icon: "server" as const },
+        { label: "Total Drives", value: metrics.driveCount.toLocaleString(), description: "Monitored drives", icon: "storage" as const },
+        { label: "Total Capacity", value: formatStorage(metrics.total), description: "Combined drive capacity", icon: "data" as const },
+        { label: "Overall Utilization", value: `${metrics.usedPct.toFixed(1)}%`, description: `${formatStorage(metrics.used)} used`, icon: "data" as const },
     ];
 
     return (
-        <Stack spacing={2.5}>
+        <div className="flex flex-col gap-5">
             {/* PAGE HEADING */}
-
-            <Box
-                sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: { xs: "flex-start", sm: "center" },
-                    flexWrap: "wrap",
-                    gap: 2,
-                }}
-            >
-                <Box>
-                    <Typography
-                        variant="h5"
-                        sx={{ fontWeight: 800, color: "#17243a" }}
-                    >
-                        DriveSpace Table Monitoring
-                    </Typography>
-
-                    <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ mt: 0.5 }}
-                    >
-                        Monitor storage capacity, utilization and server drive health.
-                    </Typography>
-                </Box>
-
-                <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={
-                        refreshing ? (
-                            <CircularProgress size={15} color="inherit" />
-                        ) : (
-                            <RefreshIcon />
-                        )
-                    }
+            <div className="flex flex-wrap items-start justify-between gap-4 sm:items-center">
+                <div>
+                    <h1 className="text-[1.5rem] font-extrabold text-[#17243a]">DriveSpace Table Monitoring</h1>
+                    <p className="mt-2 text-sm text-gray-500">Monitor storage capacity, utilization and server drive health.</p>
+                </div>
+                <button
                     onClick={() => void loadDrives(true)}
                     disabled={refreshing || loading}
+                    className="inline-flex h-8 items-center gap-2 rounded border border-[#315b86] bg-white px-3 text-xs font-medium text-[#315b86] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                    {refreshing ? <span className="h-[15px] w-[15px] animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="refresh" className="h-4 w-4" />}
                     {refreshing ? "Refreshing..." : "Refresh"}
-                </Button>
-            </Box>
+                </button>
+            </div>
 
             {/* API ERROR */}
-
             {error && (
-                <Alert
-                    severity="error"
-                    action={
-                        <Button
-                            color="inherit"
-                            size="small"
-                            onClick={() => void loadDrives()}
-                        >
-                            Retry
-                        </Button>
-                    }
-                >
-                    {error}
-                </Alert>
+                <div className="flex items-center justify-between gap-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                    <span>{error}</span>
+                    <button onClick={() => void loadDrives()} className="rounded px-3 py-1 text-xs font-semibold hover:bg-red-100">Retry</button>
+                </div>
             )}
 
             {/* LOADING */}
-
             {loading && (
-                <Box
-                    sx={{
-                        py: 8,
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        gap: 1.5,
-                    }}
-                >
-                    <CircularProgress size={22} />
-                    <Typography color="text.secondary">
-                        Loading storage information...
-                    </Typography>
-                </Box>
+                <div className="flex items-center justify-center gap-3 py-16">
+                    <span className="h-[22px] w-[22px] animate-spin rounded-full border-2 border-[#315b86] border-t-transparent" />
+                    <span className="text-sm text-gray-500">Loading storage information...</span>
+                </div>
             )}
 
             {!loading && !error && (
                 <>
                     {/* TABS */}
-
-                    <Box sx={{ borderBottom: "1px solid #dce1e7" }}>
-                        <Tabs
-                            value={activeTab}
-                            onChange={(_, newValue: number) => setActiveTab(newValue)}
-                            sx={{
-                                minHeight: 42,
-                                "& .MuiTab-root": {
-                                    minHeight: 42,
-                                    textTransform: "none",
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                },
-                                "& .Mui-selected": {
-                                    color: "#244c76",
-                                    fontWeight: 800,
-                                },
-                                "& .MuiTabs-indicator": {
-                                    height: 3,
-                                    backgroundColor: "#315b86",
-                                },
-                            }}
-                        >
-                            <Tab label="Storage Dashboard" />
-                            <Tab label="Storage Explorer" />
-                        </Tabs>
-                    </Box>
+                    <div className="border-b border-[#dce1e7]">
+                        <div className="flex min-h-[42px] gap-1" role="tablist" aria-label="Storage views">
+                            {["Storage Dashboard", "Storage Explorer"].map((tab, index) => (
+                                <button
+                                    key={tab}
+                                    role="tab"
+                                    aria-selected={activeTab === index}
+                                    onClick={() => setActiveTab(index)}
+                                    className={`relative min-h-[42px] px-4 text-[13px] font-semibold transition-colors ${activeTab === index ? "font-extrabold text-[#244c76] after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:bg-[#315b86]" : "text-gray-600 hover:text-[#244c76]"}`}
+                                >{tab}</button>
+                            ))}
+                        </div>
+                    </div>
 
                     {drives.length === 0 ? (
-                        <Alert severity="info">
-                            The API returned no drive records.
-                        </Alert>
+                        <div className="rounded border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">The API returned no drive records.</div>
                     ) : (
                         <>
                             {/* STORAGE DASHBOARD */}
-
                             {activeTab === 0 && (
-                                <Stack spacing={2.5}>
+                                <div className="flex flex-col gap-5">
                                     {/* KPI CARDS */}
-
-                                    <Box
-                                        sx={{
-                                            display: "grid",
-                                            gridTemplateColumns: {
-                                                xs: "repeat(2, minmax(0, 1fr))",
-                                                lg: "repeat(4, minmax(0, 1fr))",
-                                            },
-                                            gap: 1.5,
-                                        }}
-                                    >
+                                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                                         {kpis.map((item) => (
-                                            <Card key={item.label} sx={panelSx}>
-                                                <Box
-                                                    sx={{
-                                                        display: "flex",
-                                                        justifyContent: "space-between",
-                                                    }}
-                                                >
-                                                    <Typography
-                                                        variant="caption"
-                                                        color="text.secondary"
-                                                        sx={{ fontWeight: 700 }}
-                                                    >
-                                                        {item.label}
-                                                    </Typography>
-
-                                                    <Box sx={{ color: "#315b86" }}>
-                                                        {item.icon}
-                                                    </Box>
-                                                </Box>
-
-                                                <Typography
-                                                    variant="h5"
-                                                    sx={{
-                                                        mt: 1,
-                                                        fontWeight: 800,
-                                                        color: "#17243a",
-                                                    }}
-                                                >
-                                                    {item.value}
-                                                </Typography>
-
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                >
-                                                    {item.description}
-                                                </Typography>
-                                            </Card>
+                                            <Panel key={item.label}>
+                                                <div className="flex justify-between">
+                                                    <span className="text-xs font-bold text-gray-500">{item.label}</span>
+                                                    <Icon name={item.icon} className="h-5 w-5 text-[#315b86]" />
+                                                </div>
+                                                <p className="mt-2 text-2xl font-extrabold text-[#17243a]">{item.value}</p>
+                                                <p className="text-xs text-gray-500">{item.description}</p>
+                                            </Panel>
                                         ))}
-                                    </Box>
+                                    </div>
 
                                     {/* HEALTH SUMMARY */}
-
-                                    <Card sx={panelSx}>
-                                        <Typography
-                                            variant="subtitle1"
-                                            sx={{ fontWeight: 800 }}
-                                        >
-                                            Drive Health Summary
-                                        </Typography>
-
-                                        <Typography
-                                            variant="caption"
-                                            color="text.secondary"
-                                        >
-                                            Classification based on available free space.
-                                        </Typography>
-
-                                        <Box
-                                            sx={{
-                                                display: "grid",
-                                                gridTemplateColumns: {
-                                                    xs: "1fr",
-                                                    sm: "repeat(3, minmax(0, 1fr))",
-                                                },
-                                                gap: 1.5,
-                                                mt: 2,
-                                            }}
-                                        >
+                                    <Panel>
+                                        <h2 className="text-base font-extrabold text-gray-900">Drive Health Summary</h2>
+                                        <p className="text-xs text-gray-500">Classification based on available free space.</p>
+                                        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                                             {[
-                                                {
-                                                    label: "Healthy",
-                                                    count: metrics.healthy.length,
-                                                    color: "#39804a",
-                                                    bg: "#e1eee4",
-                                                },
-                                                {
-                                                    label: "Warning",
-                                                    count: warningCount,
-                                                    color: "#bd8618",
-                                                    bg: "#fbf0d6",
-                                                },
-                                                {
-                                                    label: "Critical",
-                                                    count: criticalCount,
-                                                    color: "#bd3030",
-                                                    bg: "#f8e1e1",
-                                                },
+                                                { label: "Healthy", count: metrics.healthy.length, color: "#39804a", bg: "#e1eee4" },
+                                                { label: "Warning", count: warningCount, color: "#bd8618", bg: "#fbf0d6" },
+                                                { label: "Critical", count: criticalCount, color: "#bd3030", bg: "#f8e1e1" },
                                             ].map((item) => (
-                                                <Box
-                                                    key={item.label}
-                                                    sx={{
-                                                        p: 1.5,
-                                                        bgcolor: item.bg,
-                                                        borderLeft: `4px solid ${item.color}`,
-                                                    }}
-                                                >
-                                                    <Typography variant="caption">
-                                                        {item.label} Drives
-                                                    </Typography>
-
-                                                    <Typography
-                                                        variant="h5"
-                                                        sx={{
-                                                            fontWeight: 800,
-                                                            color: item.color,
-                                                        }}
-                                                    >
-                                                        {item.count}
-                                                    </Typography>
-                                                </Box>
+                                                <div key={item.label} className="border-l-4 p-3" style={{ backgroundColor: item.bg, borderLeftColor: item.color }}>
+                                                    <p className="text-xs text-gray-700">{item.label} Drives</p>
+                                                    <p className="text-2xl font-extrabold" style={{ color: item.color }}>{item.count}</p>
+                                                </div>
                                             ))}
-                                        </Box>
-                                    </Card>
+                                        </div>
+                                    </Panel>
 
                                     {/* UTILIZATION AND SERVER CAPACITY */}
-
-                                    <Box
-                                        sx={{
-                                            display: "grid",
-                                            gridTemplateColumns: {
-                                                xs: "1fr",
-                                                lg: "minmax(0, 0.85fr) minmax(0, 1.65fr)",
-                                            },
-                                            gap: 2,
-                                        }}
-                                    >
+                                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
                                         {/* OVERALL UTILIZATION */}
-
-                                        <Card
-                                            sx={{
-                                                ...panelSx,
-                                                height: "100%",
-                                                display: "flex",
-                                                flexDirection: "column",
-                                            }}
-                                        >
-                                            <Typography
-                                                variant="subtitle1"
-                                                sx={{ fontWeight: 800 }}
-                                            >
-                                                Overall Capacity Utilization
-                                            </Typography>
-
-                                            <Typography
-                                                variant="caption"
-                                                color="text.secondary"
-                                            >
-                                                Used capacity compared with free capacity.
-                                            </Typography>
-
-                                            <Box
-                                                sx={{
-                                                    flex: 1,
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    justifyContent: "center",
-                                                    minHeight: 260,
-                                                }}
-                                            >
-                                                <Box
-                                                    sx={{
-                                                        width: 210,
-                                                        height: 210,
-                                                        borderRadius: "50%",
-                                                        background: `conic-gradient(#315b86 0% ${metrics.usedPct}%, #dce4ed ${metrics.usedPct}% 100%)`,
-                                                        display: "grid",
-                                                        placeItems: "center",
-                                                        mx: "auto",
-                                                        my: "auto",
-                                                        flexShrink: 0,
-                                                    }}
+                                        <Panel className="flex h-full flex-col">
+                                            <h2 className="text-base font-extrabold text-gray-900">Overall Capacity Utilization</h2>
+                                            <p className="text-xs text-gray-500">Used capacity compared with free capacity.</p>
+                                            <div className="flex min-h-[260px] flex-1 flex-col justify-center">
+                                                <div
+                                                    className="mx-auto my-auto grid h-[210px] w-[210px] shrink-0 place-items-center rounded-full"
+                                                    style={{ background: `conic-gradient(#315b86 0% ${metrics.usedPct}%, #dce4ed ${metrics.usedPct}% 100%)` }}
                                                 >
-                                                    <Box
-                                                        sx={{
-                                                            width: 125,
-                                                            height: 125,
-                                                            borderRadius: "50%",
-                                                            bgcolor: "#fff",
-                                                            display: "flex",
-                                                            flexDirection: "column",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                        }}
-                                                    >
-                                                        <Typography
-                                                            variant="h5"
-                                                            sx={{ fontWeight: 800 }}
-                                                        >
-                                                            {metrics.usedPct.toFixed(1)}%
-                                                        </Typography>
-
-                                                        <Typography
-                                                            variant="caption"
-                                                            color="text.secondary"
-                                                        >
-                                                            Used
-                                                        </Typography>
-                                                    </Box>
-                                                </Box>
-                                            </Box>
-
-                                            <Stack
-                                                spacing={1.5}
-                                                sx={{
-                                                    mt: 3,
-                                                    width: "100%",
-                                                }}
-                                            >
-                                                {[
-                                                    ["Used Capacity", metrics.used],
-                                                    ["Free Capacity", metrics.free],
-                                                    ["Total Capacity", metrics.total],
-                                                ].map(([label, value], index) => (
-                                                    <Box key={String(label)}>
-                                                        {index === 2 && <Divider sx={{ mb: 1 }} />}
-
-                                                        <Box
-                                                            sx={{
-                                                                display: "flex",
-                                                                justifyContent: "space-between",
-                                                            }}
-                                                        >
-                                                            <Typography
-                                                                variant="body2"
-                                                                sx={{
-                                                                    fontWeight: index === 2 ? 700 : 400,
-                                                                }}
-                                                            >
-                                                                {label}
-                                                            </Typography>
-
-                                                            <Typography
-                                                                variant="body2"
-                                                                sx={{ fontWeight: 700 }}
-                                                            >
-                                                                {formatStorage(Number(value))}
-                                                            </Typography>
-                                                        </Box>
-                                                    </Box>
+                                                    <div className="flex h-[125px] w-[125px] flex-col items-center justify-center rounded-full bg-white">
+                                                        <p className="text-2xl font-extrabold text-gray-900">{metrics.usedPct.toFixed(1)}%</p>
+                                                        <p className="text-xs text-gray-500">Used</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="mt-6 flex w-full flex-col gap-3">
+                                                {[["Used Capacity", metrics.used], ["Free Capacity", metrics.free], ["Total Capacity", metrics.total]].map(([label, value], index) => (
+                                                    <div key={String(label)}>
+                                                        {index === 2 && <div className="mb-2 border-t border-gray-200" />}
+                                                        <div className="flex justify-between">
+                                                            <span className={index === 2 ? "text-sm font-bold" : "text-sm"}>{label}</span>
+                                                            <span className="text-sm font-bold">{formatStorage(Number(value))}</span>
+                                                        </div>
+                                                    </div>
                                                 ))}
-                                            </Stack>
-                                        </Card>
+                                            </div>
+                                        </Panel>
 
                                         {/* SERVER-WISE CAPACITY */}
-
-                                        <Card sx={panelSx}>
-                                            <Typography
-                                                variant="subtitle1"
-                                                sx={{ fontWeight: 800 }}
-                                            >
-                                                Server-wise Capacity
-                                            </Typography>
-
-                                            <Typography
-                                                variant="caption"
-                                                color="text.secondary"
-                                            >
-                                                Servers ranked by total drive capacity.
-                                            </Typography>
-
-                                            <Stack
-                                                spacing={2}
-                                                sx={{
-                                                    mt: 2.5,
-                                                    maxHeight: 450,
-                                                    overflowY: "auto",
-                                                    border: "1px solid #c5ced8",
-                                                    borderRadius: "4px",
-                                                    p: 2,
-                                                    pr: 2,
-                                                    "&::-webkit-scrollbar": {
-                                                        width: "10px",
-                                                    },
-                                                    "&::-webkit-scrollbar-thumb": {
-                                                        backgroundColor: "#000000",
-                                                        borderRadius: "4px",
-                                                    },
-                                                    "&::-webkit-scrollbar-track": {
-                                                        backgroundColor: "#f1f3f5",
-                                                    },
-                                                }}
-                                            >
+                                        <Panel>
+                                            <h2 className="text-base font-extrabold text-gray-900">Server-wise Capacity</h2>
+                                            <p className="text-xs text-gray-500">Servers ranked by total drive capacity.</p>
+                                            <div className="mt-2.5 flex max-h-[450px] flex-col gap-4 overflow-y-auto rounded border border-[#c5ced8] p-4 pr-4 [scrollbar-color:#000000_#f1f3f5] [scrollbar-width:auto]">
                                                 {serverSummaries.map((server) => (
-                                                    <Box key={server.server}>
-                                                        <Box
-                                                            sx={{
-                                                                display: "flex",
-                                                                justifyContent: "space-between",
-                                                                gap: 2,
-                                                                mb: 0.6,
-                                                            }}
-                                                        >
-                                                            <Box sx={{ minWidth: 0 }}>
-                                                                <Typography
-                                                                    variant="body2"
-                                                                    sx={{
-                                                                        fontWeight: 700,
-                                                                        overflowWrap: "anywhere",
-                                                                    }}
-                                                                >
-                                                                    {server.server}
-                                                                </Typography>
-
-                                                                <Typography
-                                                                    variant="caption"
-                                                                    color="text.secondary"
-                                                                >
-                                                                    {server.drives} drives ·{" "}
-                                                                    {formatStorage(server.total)}
-                                                                </Typography>
-                                                            </Box>
-
-                                                            <Typography
-                                                                variant="body2"
-                                                                sx={{ fontWeight: 700 }}
-                                                            >
-                                                                {server.usedPct.toFixed(1)}%
-                                                            </Typography>
-                                                        </Box>
-
-                                                        <LinearProgress
-                                                            variant="determinate"
+                                                    <div key={server.server}>
+                                                        <div className="mb-[6px] flex justify-between gap-4">
+                                                            <div className="min-w-0">
+                                                                <p className="break-words text-sm font-bold">{server.server}</p>
+                                                                <p className="text-xs text-gray-500">{server.drives} drives · {formatStorage(server.total)}</p>
+                                                            </div>
+                                                            <p className="text-sm font-bold">{server.usedPct.toFixed(1)}%</p>
+                                                        </div>
+                                                        <ProgressBar
                                                             value={server.usedPct}
-                                                            sx={{
-                                                                height: 5,
-                                                                borderRadius: 1,
-                                                                bgcolor: "#e1e6ec",
-                                                                "& .MuiLinearProgress-bar": {
-                                                                    bgcolor:
-                                                                        server.usedPct >= 90
-                                                                            ? "#bd3030"
-                                                                            : server.usedPct >= 80
-                                                                                ? "#bd8618"
-                                                                                : "#315b86",
-                                                                },
-                                                            }}
+                                                            height={5}
+                                                            track="#e1e6ec"
+                                                            color={server.usedPct >= 90 ? "#bd3030" : server.usedPct >= 80 ? "#bd8618" : "#315b86"}
                                                         />
-                                                    </Box>
+                                                    </div>
                                                 ))}
-                                            </Stack>
-
-                                            {serverSummaries.length > 8 && (
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                    sx={{ display: "block", mt: 2 }}
-                                                >
-                                                    Showing {serverSummaries.length} servers.
-                                                </Typography>
-                                            )}
-                                        </Card>
-                                    </Box>
+                                            </div>
+                                            {serverSummaries.length > 8 && <p className="mt-2 block text-xs text-gray-500">Showing {serverSummaries.length} servers.</p>}
+                                        </Panel>
+                                    </div>
 
                                     {/* LOWEST FREE-SPACE DRIVES */}
-
-                                    <Card
-                                        sx={{
-                                            ...panelSx,
-                                            p: 0,
-                                            overflow: "hidden",
-                                        }}
-                                    >
-                                        <Box
-                                            sx={{
-                                                p: 2,
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: 1,
-                                            }}
-                                        >
-                                            <WarningAmberRoundedIcon color="warning" />
-
-                                            <Box>
-                                                <Typography
-                                                    variant="subtitle1"
-                                                    sx={{ fontWeight: 800 }}
-                                                >
-                                                    Drives Requiring Attention
-                                                </Typography>
-
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                >
-                                                    Critical and warning drives ranked by free-space percentage.
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-
-                                        <Divider />
-
-                                        <Box sx={{ overflowX: "auto" }}>
-                                            <Table size="small">
-                                                <TableHead>
-                                                    <TableRow sx={{ bgcolor: "#f5f7fa" }}>
-                                                        {[
-                                                            "Server",
-                                                            "Drive",
-                                                            "Total",
-                                                            "Used",
-                                                            "Free",
-                                                            "Free %",
-                                                            "Status",
-                                                        ].map((heading, index) => (
-                                                            <TableCell
-                                                                key={heading}
-                                                                align={
-                                                                    index >= 2 && index <= 5
-                                                                        ? "right"
-                                                                        : "left"
-                                                                }
-                                                                sx={{ fontWeight: 800 }}
-                                                            >
-                                                                {heading}
-                                                            </TableCell>
+                                    <section className="overflow-hidden rounded border border-[#dce1e7] bg-white">
+                                        <div className="flex items-center gap-2 p-4">
+                                            <Icon name="warning" className="h-5 w-5 text-amber-600" />
+                                            <div>
+                                                <h2 className="text-base font-extrabold text-gray-900">Drives Requiring Attention</h2>
+                                                <p className="text-xs text-gray-500">Critical and warning drives ranked by free-space percentage.</p>
+                                            </div>
+                                        </div>
+                                        <div className="border-t border-gray-200" />
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full border-collapse text-sm">
+                                                <thead className="bg-[#f5f7fa]">
+                                                    <tr>
+                                                        {["Server", "Drive", "Total", "Used", "Free", "Free %", "Status"].map((heading, index) => (
+                                                            <th key={heading} className={`whitespace-nowrap px-4 py-3 text-left font-extrabold text-gray-800 ${index >= 2 && index <= 5 ? "text-right" : ""}`}>{heading}</th>
                                                         ))}
-                                                    </TableRow>
-                                                </TableHead>
-
-                                                <TableBody>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
                                                     {attentionDrives.length === 0 ? (
-                                                        <TableRow>
-                                                            <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                                                                <Typography
-                                                                    sx={{
-                                                                        color: "success.main",
-                                                                        fontWeight: 600,
-                                                                        textAlign: "center",
-                                                                    }}
-                                                                >
-                                                                    All drives are healthy. No critical or warning drives found.
-                                                                </Typography>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ) : (
-                                                        attentionDrives.map((drive, index) => {
-                                                            const values = getNumbers(drive);
-                                                            const health = getHealth(values.freePct);
-
-                                                            return (
-                                                                <TableRow
-                                                                    key={`${drive.Server}-${drive.Drive_Letter}-${index}`}
-                                                                >
-                                                                    <TableCell>{drive.Server}</TableCell>
-
-                                                                    <TableCell sx={{ fontWeight: 700 }}>
-                                                                        {drive.Drive_Letter}
-                                                                    </TableCell>
-
-                                                                    <TableCell align="right">
-                                                                        {formatStorage(values.total)}
-                                                                    </TableCell>
-
-                                                                    <TableCell align="right">
-                                                                        {formatStorage(values.used)}
-                                                                    </TableCell>
-
-                                                                    <TableCell align="right">
-                                                                        {formatStorage(values.free)}
-                                                                    </TableCell>
-
-                                                                    <TableCell align="right">
-                                                                        {values.freePct.toFixed(1)}%
-                                                                    </TableCell>
-
-                                                                    <TableCell>
-                                                                        <Chip
-                                                                            size="small"
-                                                                            label={health.label}
-                                                                            color={health.color}
-                                                                        />
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                            );
-                                                        })
-                                                    )}
-                                                </TableBody>
-                                            </Table>
-                                        </Box>
-                                    </Card>
-                                </Stack>
+                                                        <tr><td colSpan={7} className="px-4 py-8 text-center font-semibold text-green-700">All drives are healthy. No critical or warning drives found.</td></tr>
+                                                    ) : attentionDrives.map((drive, index) => {
+                                                        const values = getNumbers(drive);
+                                                        const health = getHealth(values.freePct);
+                                                        return (
+                                                            <tr key={`${drive.Server}-${drive.Drive_Letter}-${index}`} className="border-t border-gray-100">
+                                                                <td className="whitespace-nowrap px-4 py-3">{drive.Server}</td>
+                                                                <td className="px-4 py-3 font-bold">{drive.Drive_Letter}</td>
+                                                                <td className="whitespace-nowrap px-4 py-3 text-right">{formatStorage(values.total)}</td>
+                                                                <td className="whitespace-nowrap px-4 py-3 text-right">{formatStorage(values.used)}</td>
+                                                                <td className="whitespace-nowrap px-4 py-3 text-right">{formatStorage(values.free)}</td>
+                                                                <td className="px-4 py-3 text-right">{values.freePct.toFixed(1)}%</td>
+                                                                <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${health.className}`}>{health.label}</span></td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                </div>
                             )}
 
                             {/* STORAGE EXPLORER TAB */}
-
                             {activeTab === 1 && (
                                 <StorageExplorer
                                     servers={groupedServers}
@@ -1460,6 +564,6 @@ export default function StoragePage() {
                     )}
                 </>
             )}
-        </Stack>
+        </div>
     );
 }
