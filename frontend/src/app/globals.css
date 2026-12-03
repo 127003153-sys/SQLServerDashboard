@@ -1,0 +1,464 @@
+
+@import "tailwindcss";
+
+/* =====================================================
+   1. GLOBAL THEME
+===================================================== */
+
+:root {
+  --background: #e9edf2;
+  --foreground: #263445;
+
+  --navy: #172d46;
+  --navy-light: #243f5c;
+
+  --primary: #28577f;
+  --primary-hover: #1d4569;
+
+  --panel-bg: #ffffff;
+  --panel-header: #dce5ee;
+
+  --border: #c5ced8;
+  --border-dark: #aebbc9;
+
+  --text-primary: #263445;
+  --text-secondary: #647386;
+
+  --success: #397747;
+  --warning: #b78319;
+  --danger: #a83232;
+
+  --surface: #f4f6f8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: Consolas, monospace;
+}
+
+/* =====================================================
+   2. GLOBAL RESET
+===================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--text-primary);
+
+  font-family: Tahoma, Arial, Helvetica, sans-serif;
+
+  font-size: 13px;
+  line-height: 1.5;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* =====================================================
+   3. SCROLLBAR
+===================================================== */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e2e7ed;
+  border-left: 1px solid #d1d8e0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #aebbc9;
+  border: 2px solid #e2e7ed;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8295a9;
+}
+
+/* =====================================================
+   4. TEXT AND HEADINGS
+===================================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--navy);
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 22px;
+}
+
+h2 {
+  font-size: 19px;
+}
+
+h3 {
+  font-size: 16px;
+}
+
+p {
+  color: var(--text-secondary);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+/* =====================================================
+   5. MAIN WORKSPACE
+===================================================== */
+
+main {
+  background: var(--background);
+  min-height: 100vh;
+}
+
+::selection {
+  background: #b9d2eb;
+  color: var(--navy);
+}
+
+/* =====================================================
+   6. MATERIAL UI PANELS AND CARDS
+===================================================== */
+
+.MuiPaper-root,
+.MuiCard-root {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+.MuiCard-root {
+  overflow: hidden;
+}
+
+.MuiCard-root:hover {
+  border-color: var(--border-dark);
+}
+
+/* =====================================================
+   7. MATERIAL UI TYPOGRAPHY
+===================================================== */
+
+.MuiTypography-root {
+  font-family: Tahoma, Arial, sans-serif !important;
+  color: var(--text-primary);
+}
+
+.MuiTypography-h4 {
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  color: var(--navy) !important;
+}
+
+.MuiTypography-h5 {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: var(--navy) !important;
+}
+
+.MuiTypography-h6 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: var(--navy) !important;
+}
+
+.MuiTypography-subtitle1,
+.MuiTypography-subtitle2 {
+  font-weight: 700;
+}
+
+.MuiTypography-caption {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* =====================================================
+   8. MATERIAL UI BUTTONS
+===================================================== */
+
+.MuiButton-root {
+  border-radius: 2px !important;
+  text-transform: none !important;
+  font-family: Tahoma, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.MuiButton-contained {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.MuiButton-contained:hover {
+  background: var(--primary-hover) !important;
+}
+
+.MuiButton-outlined {
+  border-color: var(--border-dark) !important;
+  color: var(--navy) !important;
+}
+
+/* =====================================================
+   9. INPUT FIELDS AND SEARCH
+===================================================== */
+
+.MuiOutlinedInput-root {
+  border-radius: 2px !important;
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--border-dark) !important;
+}
+
+.MuiOutlinedInput-root:hover
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--primary) !important;
+}
+
+.MuiOutlinedInput-root.Mui-focused
+.MuiOutlinedInput-notchedOutline {
+  border-width: 1px !important;
+  border-color: var(--primary) !important;
+}
+
+.MuiInputLabel-root {
+  font-size: 12px !important;
+}
+
+/* =====================================================
+   10. MATERIAL UI TABLES
+===================================================== */
+
+.MuiTableContainer-root {
+  border: 1px solid var(--border);
+  border-radius: 2px !important;
+}
+
+.MuiTable-root {
+  background: #ffffff;
+  border-collapse: collapse;
+}
+
+.MuiTableHead-root {
+  background: #dce5ee;
+}
+
+.MuiTableHead-root .MuiTableCell-root {
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--border-dark);
+  white-space: nowrap;
+}
+
+.MuiTableCell-root {
+  font-family: Tahoma, Arial, sans-serif !important;
+  font-size: 12px !important;
+  padding: 9px 12px !important;
+  border-bottom: 1px solid #e0e5eb !important;
+  color: var(--text-primary);
+}
+
+.MuiTableBody-root .MuiTableRow-root:nth-of-type(even) {
+  background: #f5f7f9;
+}
+
+.MuiTableBody-root .MuiTableRow-root:hover {
+  background: #e8f0f8;
+}
+
+/* =====================================================
+   11. LISTS AND NAVIGATION
+===================================================== */
+
+.MuiList-root {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.MuiListItemButton-root {
+  border-radius: 2px !important;
+  margin-bottom: 2px;
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.MuiListItemButton-root.Mui-selected {
+  background: #dce7f2 !important;
+  border-left: 3px solid var(--primary);
+}
+
+.MuiListItemButton-root.Mui-selected:hover {
+  background: #d2dfec !important;
+}
+
+/* =====================================================
+   12. PROGRESS BARS
+===================================================== */
+
+.MuiLinearProgress-root {
+  border-radius: 2px !important;
+  height: 9px !important;
+  background: #e1e6eb !important;
+}
+
+.MuiLinearProgress-bar {
+  border-radius: 2px !important;
+}
+
+/* =====================================================
+   13. STATUS COLORS
+===================================================== */
+
+.status-success {
+  color: var(--success);
+  background: #e0eee3;
+  border: 1px solid #b9d4bf;
+  padding: 3px 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.status-warning {
+  color: var(--warning);
+  background: #f8efd8;
+  border: 1px solid #e8d49d;
+  padding: 3px 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.status-critical {
+  color: var(--danger);
+  background: #f5dfdf;
+  border: 1px solid #e4baba;
+  padding: 3px 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+/* =====================================================
+   14. DASHBOARD PANEL HEADERS
+   Apply using className="legacy-panel-header"
+===================================================== */
+
+.legacy-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.legacy-panel-header {
+  background: linear-gradient(
+    to bottom,
+    #e9eff5,
+    #d5e0eb
+  );
+
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 12px;
+
+  padding: 9px 12px;
+
+  border-bottom: 1px solid var(--border-dark);
+}
+
+/* =====================================================
+   15. DASHBOARD SECTION HEADERS
+===================================================== */
+
+.legacy-page-title {
+  color: var(--navy);
+  font-size: 21px;
+  font-weight: 700;
+  padding-bottom: 9px;
+  margin-bottom: 16px;
+  border-bottom: 2px solid var(--border-dark);
+}
+
+.legacy-section-title {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* =====================================================
+   16. RESPONSIVE LAYOUT
+===================================================== */
+
+@media (max-width: 1100px) {
+  main .MuiBox-root[style*="grid-template-columns"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  main {
+    padding: 14px !important;
+  }
+
+  main .MuiBox-root[style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .MuiTableContainer-root {
+    overflow-x: auto;
+  }
+
+  .MuiTableCell-root {
+    padding: 7px 9px !important;
+  }
+}
+
+/* =====================================================
+   17. FOCUS AND ACCESSIBILITY
+===================================================== */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #477eae;
+  outline-offset: 2px;
+}

@@ -1,0 +1,1 @@
+SELECT *, DENSE_RANK() OVER(ORDER BY Server) AS ServerGroupNo FROM dbo.DriveSPace;
