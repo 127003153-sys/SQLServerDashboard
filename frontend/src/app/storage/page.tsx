@@ -400,7 +400,7 @@ export default function StoragePage() {
                 data: [metrics.used, metrics.free],
                 backgroundColor: ["#315b86", "#dce4ed"],
                 borderWidth: 0,
-                hoverOffset: 6,
+                hoverOffset: 0,
             },
         ],
     };
@@ -408,16 +408,13 @@ export default function StoragePage() {
     const utilizationChartOptions: ChartOptions<"doughnut"> = {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: "76%",
+        cutout: "80%",
         plugins: {
             legend: {
                 display: false,
             },
             tooltip: {
-                callbacks: {
-                    label: (context) =>
-                        `${context.label}: ${formatStorage(Number(context.raw))}`,
-                },
+                enabled: false,
             },
         },
     };
@@ -481,7 +478,7 @@ export default function StoragePage() {
                     server.usedPct >= 90
                         ? "#bd3030"
                         : server.usedPct >= 80
-                            ? "#bd8618"
+                            ? "#dba12c"
                             : "#315b86"
                 ),
                 borderRadius: 4,
@@ -501,8 +498,15 @@ export default function StoragePage() {
             },
             tooltip: {
                 callbacks: {
-                    label: (context) =>
-                        `Used Capacity: ${Number(context.raw).toFixed(1)}%`,
+                    label: (context) => {
+                        const server = serverSummaries[context.dataIndex];
+
+                        return [
+                            `Used Capacity: ${Number(context.raw).toFixed(1)}%`,
+                            `Used Storage: ${formatStorage(server.used)}`,
+                            `Free Storage: ${formatStorage(server.free)}`,
+                        ];
+                    },
                 },
             },
         },
@@ -685,7 +689,7 @@ export default function StoragePage() {
                                                 ))}
                                             </div>
                                         </Panel>
-                                        
+
                                         {/* CHART 2: SERVER-WISE CAPACITY */}
                                         <Panel className="flex hp-full flex-col">
                                             <h2 className="text-base font-extrabold text-gray-900">
