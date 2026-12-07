@@ -3,6 +3,27 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import axios from "axios";
 
+import {
+    Chart as ChartJS,
+    ArcElement,
+    Tooltip,
+    Legend,
+    CategoryScale,
+    LinearScale,
+    BarElement,
+} from "chart.js";
+import { Doughnut, Bar } from "react-chartjs-2";
+import type { ChartOptions } from "chart.js";
+
+ChartJS.register(
+    ArcElement,
+    Tooltip,
+    Legend,
+    CategoryScale,
+    LinearScale,
+    BarElement
+);
+
 const API_BASE_URL = (
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
@@ -74,7 +95,6 @@ function getApiErrorMessage(error: unknown): string {
 }
 
 function Icon({ name, className = "" }: { name: "search" | "refresh" | "storage" | "server" | "data" | "warning"; className?: string }) {
-    const common = "fill-none stroke-current stroke-[1.8]";
     const paths: Record<string, ReactNode> = {
         search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
         refresh: <><path d="M20 7v5h-5" /><path d="M4.9 9a7.5 7.5 0 0 1 12.4-2L20 12M4 17v-5h5" /><path d="M19.1 15a7.5 7.5 0 0 1-12.4 2L4 12" /></>,
@@ -83,13 +103,27 @@ function Icon({ name, className = "" }: { name: "search" | "refresh" | "storage"
         data: <><path d="M4 19V5M4 19h17" /><path d="m7 15 4-5 3 2 5-7" /></>,
         warning: <><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4m0 4h.01" /></>,
     };
-    return <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
+
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className={className}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            {paths[name]}
+        </svg>
+    );
 }
 
-function ProgressBar({ value, color, track = "#e5e9ed", height = 6 }: { value: number; color: string; track?: string; height?: number }) {
+function ProgressBar({ value, color, track = "#e5e9ed", height = 4 }: { value: number; color: string; track?: string; height?: number }) {
     return (
-        <div className="w-full overflow-hidden rounded-[1px]" style={{ height, minHeight: height, maxHeight: height, backgroundColor: track }}>
-            <div className="h-full rounded-[1px] transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }} />
+        <div className="w-full overflow-hidden rounded-[4px]" style={{ height, minHeight: height, maxHeight: height, backgroundColor: track }}>
+            <div className="h-full rounded-[4px] transition-[width] duration-300" style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }} />
         </div>
     );
 }
@@ -122,8 +156,8 @@ function StorageExplorer({
 
     return (
         <div className="w-full min-w-0">
-            <section className="mb-4 overflow-hidden rounded-[2px] border border-[#c5ced8] bg-white shadow-none">
-                <div className="border-b border-[#aebbc9] bg-[#dce5ee] px-4 py-[9.6px]">
+            <section className="mb-4 overflow-hidden rounded-[6px] border border-[#c5ced8] bg-white shadow-none">
+                <div className="border-b border-[#aebbc9] bg-[#d6e5ef] px-4 py-[9.6px]">
                     <h2 className="text-[13px] font-bold text-[#172d46]">Server Search</h2>
                 </div>
                 <div className="p-4">
@@ -134,7 +168,7 @@ function StorageExplorer({
                             placeholder="Search server..."
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
-                            className="h-[34px] w-full rounded-[2px] border border-gray-300 bg-white pl-8 pr-3 text-[11px] text-gray-800 outline-none focus:border-[#315b86] focus:ring-1 focus:ring-[#315b86]"
+                            className="h-[34px] w-full rounded-[6px] border border-gray-300 bg-white pl-8 pr-3 text-[11px] text-gray-800 outline-none focus:border-[#315b86] focus:ring-1 focus:ring-[#315b86]"
                         />
                     </div>
                     <p className="mt-1 text-[11px] text-[#647386]">Showing {filteredServers.length} of {totalServers} servers</p>
@@ -169,34 +203,34 @@ function StorageExplorer({
                         const totalCapacity = server.drives.reduce((sum, drive) => sum + Number(drive.TotalSpace || 0), 0);
                         const criticalCount = server.drives.filter((drive) => Number(drive.FreePct) < 10).length;
                         return (
-                            <article key={server.server} className="h-full overflow-hidden rounded-[2px] border border-[#b8c5d2] bg-white shadow-none">
-                                <div className="flex items-center justify-between gap-2 border-b border-[#aebbc9] bg-[#dce5ee] px-[9.6px] py-[5.6px]">
+                            <article key={server.server} className="h-full overflow-hidden rounded-[6px] border border-[#b8c5d2] bg-white shadow-none">
+                                <div className="flex items-center justify-between gap-2 border-b border-[#aebbc9] bg-[#d6e5ef] px-[9.6px] py-[5.6px]">
                                     <div className="min-w-0">
                                         <h3 className="break-words text-[13px] font-bold text-[#172d46]">{server.server}</h3>
                                         <p className="mt-[3px] text-[10px] text-[#647386]">{server.drives.length} Drives | {formatStorage(totalCapacity)} Total</p>
                                     </div>
-                                    <span className={`shrink-0 rounded-[2px] border px-2 py-[3px] text-[10px] font-bold ${criticalCount > 0 ? "border-[#e4baba] bg-[#f2dada] text-[#8b2525]" : "border-[#b9d4bf] bg-[#dcebdd] text-[#32663d]"}`}>
-                                        {criticalCount > 0 ? `${criticalCount} Critical` : "Operational"}
+                                    <span className={`shrink-0 rounded-[4px] border px-2 py-[3px] text-[10px] font-bold ${criticalCount > 0 ? "border-[#e4baba] bg-[#f2dada] text-[#8b2525]" : "border-[#b9d4bf] bg-[#dcebdd] text-[#32663d]"}`}>
+                                        {`${criticalCount} Critical`}
                                     </span>
                                 </div>
-                                <div className="p-4">
+                                <div className="px-3 py-2.5">
                                     {server.drives.map((drive, index) => {
                                         const freePct = Math.min(100, Math.max(0, Number(drive.FreePct) || 0));
                                         const usedPct = 100 - freePct;
                                         const colors = getHealthColor(freePct);
                                         return (
-                                            <div key={`${server.server}-${drive.Drive_Letter}`} className={index === server.drives.length - 1 ? "" : "mb-4"}>
-                                                <div className="mb-[7px] flex items-center justify-between gap-2">
+                                            <div key={`${server.server}-${drive.Drive_Letter}`} className={index === server.drives.length - 1 ? "" : "mb-2.5"}>
+                                                <div className="mb-1 flex items-center justify-between gap-2">
                                                     <span className="text-xs font-bold text-[#263445]">{drive.Drive_Letter.toUpperCase()}</span>
                                                     <span className="rounded-[2px] px-2 py-[3px] text-[10px] font-bold" style={{ color: colors.text, backgroundColor: colors.bg }}>{freePct.toFixed(0)}% Free</span>
                                                 </div>
                                                 <ProgressBar value={usedPct} color={colors.bar} />
-                                                <div className="mt-[5px] flex justify-between gap-1 text-[10px] text-[#647386]">
+                                                <div className="mt-1 flex justify-between gap-1 text-[10px] text-[#647386]">
                                                     <span>{formatStorage(Number(drive.FreeSpace) || 0)} Free</span>
                                                     <span>{formatStorage(Number(drive.TotalSpace) || 0)} Total</span>
                                                 </div>
-                                                <p className="mt-[3px] text-[9px] font-bold" style={{ color: colors.text }}>{colors.label}</p>
-                                                {index !== server.drives.length - 1 && <div className="mt-3 border-t border-[#e0e5eb]" />}
+                                                <p className="mt-0.5 text-[9px] font-bold" style={{ color: colors.text }}>{colors.label}</p>
+                                                {index !== server.drives.length - 1 && <div className="mt-2 border-t border-[#e0e5eb]" />}
                                             </div>
                                         );
                                     })}
@@ -224,12 +258,14 @@ export default function StoragePage() {
         setLoading(true);
         if (isRefresh) setRefreshing(true);
         setError(null);
+
         try {
             const response = await axios.get<Drive[]>(`${API_BASE_URL}/drivespace/all`, {
                 timeout: 15000,
                 params: { _refresh: Date.now() },
                 headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
             });
+
             console.log("Storage API response:", response.data);
             if (!Array.isArray(response.data)) throw new Error("The API did not return a valid drive list.");
             setDrives(response.data);
@@ -300,7 +336,7 @@ export default function StoragePage() {
             }));
     }, [drives]);
 
-        const metrics = useMemo(() => {
+    const metrics = useMemo(() => {
         const totals = drives.reduce((acc, drive) => {
             const values = getNumbers(drive);
             acc.total += values.total;
@@ -308,12 +344,14 @@ export default function StoragePage() {
             acc.free += values.free;
             return acc;
         }, { total: 0, used: 0, free: 0 });
+
         const critical = drives.filter((drive) => getNumbers(drive).freePct < 10);
         const warning = drives.filter((drive) => {
             const freePct = getNumbers(drive).freePct;
             return freePct >= 10 && freePct < 20;
         });
         const healthy = drives.filter((drive) => getNumbers(drive).freePct >= 20);
+
         return {
             ...totals,
             serverCount: new Set(drives.map((drive) => drive.Server)).size,
@@ -334,6 +372,7 @@ export default function StoragePage() {
                 acc.free += values.free;
                 return acc;
             }, { total: 0, used: 0, free: 0 });
+
             return {
                 server,
                 drives: serverDrives.length,
@@ -349,6 +388,153 @@ export default function StoragePage() {
 
     const criticalCount = metrics.critical.length;
     const warningCount = metrics.warning.length;
+
+    // ==========================================
+    // CHART 1: OVERALL CAPACITY UTILIZATION
+    // ==========================================
+
+    const utilizationChartData = {
+        labels: ["Used Capacity", "Free Capacity"],
+        datasets: [
+            {
+                data: [metrics.used, metrics.free],
+                backgroundColor: ["#315b86", "#dce4ed"],
+                borderWidth: 0,
+                hoverOffset: 6,
+            },
+        ],
+    };
+
+    const utilizationChartOptions: ChartOptions<"doughnut"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "76%",
+        plugins: {
+            legend: {
+                display: false,
+            },
+            tooltip: {
+                callbacks: {
+                    label: (context) =>
+                        `${context.label}: ${formatStorage(Number(context.raw))}`,
+                },
+            },
+        },
+    };
+
+    // ==========================================
+    // CHART 2: DRIVE HEALTH DISTRIBUTION
+    // ==========================================
+
+    const healthChartData = {
+        labels: ["Healthy", "Warning", "Critical"],
+        datasets: [
+            {
+                data: [
+                    metrics.healthy.length,
+                    metrics.warning.length,
+                    metrics.critical.length,
+                ],
+                backgroundColor: ["#39804a", "#bd8618", "#bd3030"],
+                borderWidth: 0,
+                hoverOffset: 6,
+            },
+        ],
+    };
+
+    const healthChartOptions: ChartOptions<"doughnut"> = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+            legend: {
+                position: "bottom",
+                labels: {
+                    usePointStyle: true,
+                    pointStyle: "circle",
+                    padding: 18,
+                    font: {
+                        size: 11,
+                    },
+                },
+            },
+            tooltip: {
+                callbacks: {
+                    label: (context) =>
+                        `${context.label}: ${Number(context.raw)} drives`,
+                },
+            },
+        },
+    };
+
+    // ==========================================
+    // CHART 3: SERVER-WISE CAPACITY
+    // ==========================================
+
+    const serverChartData = {
+        labels: serverSummaries.map((server) => server.server),
+        datasets: [
+            {
+                label: "Used Capacity",
+                data: serverSummaries.map((server) => server.usedPct),
+                backgroundColor: serverSummaries.map((server) =>
+                    server.usedPct >= 90
+                        ? "#bd3030"
+                        : server.usedPct >= 80
+                            ? "#bd8618"
+                            : "#315b86"
+                ),
+                borderRadius: 4,
+                barThickness: 18,
+                maxBarThickness: 22,
+            },
+        ],
+    };
+
+    const serverChartOptions: ChartOptions<"bar"> = {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false,
+            },
+            tooltip: {
+                callbacks: {
+                    label: (context) =>
+                        `Used Capacity: ${Number(context.raw).toFixed(1)}%`,
+                },
+            },
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                min: 0,
+                max: 100,
+                ticks: {
+                    stepSize: 20,
+                    callback: (value) => `${value}%`,
+                    font: {
+                        size: 10,
+                    },
+                },
+                grid: {
+                    color: "#edf0f3",
+                },
+            },
+            y: {
+                grid: {
+                    display: false,
+                },
+                ticks: {
+                    autoSkip: false,
+                    font: {
+                        size: 11,
+                    },
+                },
+            },
+        },
+    };
 
     const kpis = [
         { label: "Total Servers", value: metrics.serverCount.toLocaleString(), description: "Servers reporting drives", icon: "server" as const },
@@ -403,7 +589,9 @@ export default function StoragePage() {
                                     aria-selected={activeTab === index}
                                     onClick={() => setActiveTab(index)}
                                     className={`relative min-h-[42px] px-4 text-[13px] font-semibold transition-colors ${activeTab === index ? "font-extrabold text-[#244c76] after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:bg-[#315b86]" : "text-gray-600 hover:text-[#244c76]"}`}
-                                >{tab}</button>
+                                >
+                                    {tab}
+                                </button>
                             ))}
                         </div>
                     </div>
@@ -447,60 +635,92 @@ export default function StoragePage() {
                                         </div>
                                     </Panel>
 
-                                    {/* UTILIZATION AND SERVER CAPACITY */}
-                                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.65fr)]">
-                                        {/* OVERALL UTILIZATION */}
+                                    {/* CHART.JS VISUALIZATIONS */}
+                                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+                                        {/* CHART 1: OVERALL CAPACITY UTILIZATION */}
                                         <Panel className="flex h-full flex-col">
-                                            <h2 className="text-base font-extrabold text-gray-900">Overall Capacity Utilization</h2>
-                                            <p className="text-xs text-gray-500">Used capacity compared with free capacity.</p>
-                                            <div className="flex min-h-[260px] flex-1 flex-col justify-center">
-                                                <div
-                                                    className="mx-auto my-auto grid h-[210px] w-[210px] shrink-0 place-items-center rounded-full"
-                                                    style={{ background: `conic-gradient(#315b86 0% ${metrics.usedPct}%, #dce4ed ${metrics.usedPct}% 100%)` }}
-                                                >
-                                                    <div className="flex h-[125px] w-[125px] flex-col items-center justify-center rounded-full bg-white">
-                                                        <p className="text-2xl font-extrabold text-gray-900">{metrics.usedPct.toFixed(1)}%</p>
+                                            <h2 className="text-base font-extrabold text-gray-900">
+                                                Overall Capacity Utilization
+                                            </h2>
+                                            <p className="text-xs text-gray-500">
+                                                Used capacity compared with free capacity.
+                                            </p>
+
+                                            <div className="flex flex-1 flex-col justify-center">
+                                                <div className="relative mx-auto mt-4 h-[230px] w-full max-w-[300px]">
+                                                    <Doughnut
+                                                        data={utilizationChartData}
+                                                        options={utilizationChartOptions}
+                                                    />
+                                                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                                                        <p className="text-2xl font-extrabold text-gray-900">
+                                                            {metrics.usedPct.toFixed(1)}%
+                                                        </p>
                                                         <p className="text-xs text-gray-500">Used</p>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="mt-6 flex w-full flex-col gap-3">
-                                                {[["Used Capacity", metrics.used], ["Free Capacity", metrics.free], ["Total Capacity", metrics.total]].map(([label, value], index) => (
-                                                    <div key={String(label)}>
+
+                                            <div className="mt-5 flex w-full flex-col gap-3">
+                                                {[
+                                                    { label: "Used Capacity", value: metrics.used, color: "#315b86" },
+                                                    { label: "Free Capacity", value: metrics.free, color: "#dce4ed" },
+                                                    { label: "Total Capacity", value: metrics.total, color: null },
+                                                ].map((item, index) => (
+                                                    <div key={item.label}>
                                                         {index === 2 && <div className="mb-2 border-t border-gray-200" />}
-                                                        <div className="flex justify-between">
-                                                            <span className={index === 2 ? "text-sm font-bold" : "text-sm"}>{label}</span>
-                                                            <span className="text-sm font-bold">{formatStorage(Number(value))}</span>
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                {item.color && (
+                                                                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                                                                )}
+                                                                <span className={index === 2 ? "text-sm font-bold" : "text-sm"}>
+                                                                    {item.label}
+                                                                </span>
+                                                            </div>
+                                                            <span className="text-sm font-bold">{formatStorage(item.value)}</span>
                                                         </div>
                                                     </div>
                                                 ))}
                                             </div>
                                         </Panel>
+                                        
+                                        {/* CHART 2: SERVER-WISE CAPACITY */}
+                                        <Panel className="flex hp-full flex-col">
+                                            <h2 className="text-base font-extrabold text-gray-900">
+                                                Server-wise Capacity
+                                            </h2>
+                                            <p className="text-xs text-gray-500">
+                                                Servers ranked by total drive capacity. Color indicates storage utilization risk.
+                                            </p>
 
-                                        {/* SERVER-WISE CAPACITY */}
-                                        <Panel>
-                                            <h2 className="text-base font-extrabold text-gray-900">Server-wise Capacity</h2>
-                                            <p className="text-xs text-gray-500">Servers ranked by total drive capacity.</p>
-                                            <div className="mt-2.5 flex max-h-[450px] flex-col gap-4 overflow-y-auto rounded border border-[#c5ced8] p-4 pr-4 [scrollbar-color:#000000_#f1f3f5] [scrollbar-width:auto]">
-                                                {serverSummaries.map((server) => (
-                                                    <div key={server.server}>
-                                                        <div className="mb-[6px] flex justify-between gap-4">
-                                                            <div className="min-w-0">
-                                                                <p className="break-words text-sm font-bold">{server.server}</p>
-                                                                <p className="text-xs text-gray-500">{server.drives} drives · {formatStorage(server.total)}</p>
-                                                            </div>
-                                                            <p className="text-sm font-bold">{server.usedPct.toFixed(1)}%</p>
-                                                        </div>
-                                                        <ProgressBar
-                                                            value={server.usedPct}
-                                                            height={5}
-                                                            track="#e1e6ec"
-                                                            color={server.usedPct >= 90 ? "#bd3030" : server.usedPct >= 80 ? "#bd8618" : "#315b86"}
-                                                        />
+                                            <div className="mt-4 max-h-[450px] overflow-y-auto rounded border border-[#c5ced8] p-3">
+                                                <div
+                                                    className="min-w-0"
+                                                    style={{
+                                                        height: `${Math.max(220, serverSummaries.length * 38)}px`,
+                                                    }}
+                                                >
+                                                    <Bar
+                                                        data={serverChartData}
+                                                        options={serverChartOptions}
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+                                                {[
+                                                    { label: "Normal", color: "#315b86" },
+                                                    { label: "High (80–89%)", color: "#bd8618" },
+                                                    { label: "Critical (90%+)", color: "#bd3030" },
+                                                ].map((item) => (
+                                                    <div key={item.label} className="flex items-center gap-2">
+                                                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                                                        <span className="text-[11px] text-gray-600">{item.label}</span>
                                                     </div>
                                                 ))}
                                             </div>
-                                            {serverSummaries.length > 8 && <p className="mt-2 block text-xs text-gray-500">Showing {serverSummaries.length} servers.</p>}
                                         </Panel>
                                     </div>
 
