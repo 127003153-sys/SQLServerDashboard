@@ -10,6 +10,7 @@ export default function Sidebar() {
   const items = [
     { name: "Home", href: "/" },
     { name: "DriveSpace", href: "/storage" },
+    { name: "Backup History", href: "/backup-history" },
   ];
 
   return (
